@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Thời Khóa Biểu Học Kỳ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <h1 class="app-title">Thời Khóa Biểu Học Kỳ</h1>
+        <button id="btnOpenSync" type="button" class="sync-badge offline no-print" title="Trạng thái đồng bộ">
+          <svg class="sync-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+          </svg>
+          <span class="sync-dot"></span>
+          <span id="syncBadgeText" class="sync-label">Chỉ lưu trên máy</span>
+        </button>
+      </div>
+
+      <div class="header-actions no-print">
+        <div class="view-toggle" role="tablist" aria-label="Chế độ xem">
+          <button id="btnViewList" type="button">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            Danh sách
+          </button>
+          <button id="btnViewGrid" type="button">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h7v6H4zm9 0h7v6h-7zM4 13h7v6H4zm9 0h7v6h-7z"/></svg>
+            Lưới TKB
+          </button>
+        </div>
+
+        <button id="btnOpenNotebook" type="button" class="btn">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5A2.5 2.5 0 0 0 6.5 22H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/></svg>
+          Sổ ghi chú
+          <span id="totalNotesBadge" class="count-badge hidden">0</span>
+        </button>
+
+        <button id="btnOpenInfo" type="button" class="btn btn-primary">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 16v-4m0-4h.01"/></svg>
+          Thông tin các lớp
+        </button>
+
+        <button type="button" class="btn btn-print-desktop" onclick="window.print()">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
+          In / Lưu PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- Week Filter Bar -->
+    <section class="week-bar no-print" aria-label="Bộ lọc tuần">
+      <span class="week-bar-label">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Tuần:
+      </span>
+      <div id="weekPills" class="week-pills no-scrollbar"></div>
+    </section>
+
+    <!-- Legend -->
+    <div class="legend-row">
+      <div class="legend-items">
+        <span class="legend-item"><span class="swatch swatch-lt"></span>LT / BT / LT+BT</span>
+        <span class="legend-item"><span class="swatch swatch-tn"></span>TN</span>
+      </div>
+      <div id="filterStatus" class="filter-status">Đang hiển thị: Tất cả các tuần</div>
+    </div>
+
+    <!-- LIST VIEW -->
+    <section id="listViewContainer" class="no-print">
+      <div class="day-tabs-wrap">
+        <div id="dayTabs" class="day-tabs no-scrollbar"></div>
+      </div>
+      <div id="listViewContent"></div>
+    </section>
+
+    <!-- GRID VIEW -->
+    <main id="gridViewContainer" class="grid-card">
+      <div class="grid-scroll-hint no-print">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16l-4-4m0 0l4-4m-4 4h18m-4 4l4-4m0 0l-4-4"/></svg>
+        Vuốt ngang để xem các thứ trong tuần • Chạm vào môn học để ghi chú
+      </div>
+      <div class="grid-scroll">
+        <div class="grid-inner">
+          <div class="grid-row grid-header">
+            <div class="sticky-left">Tiết / Giờ</div>
+            <div>Thứ 2</div>
+            <div>Thứ 3</div>
+            <div>Thứ 4</div>
+            <div>Thứ 5</div>
+            <div>Thứ 6</div>
+            <div>Thứ 7</div>
+          </div>
+
+          <div id="morningGrid" class="grid-row">
+            <div class="time-col sticky-left"></div>
+          </div>
+
+          <div class="grid-row grid-lunch">
+            <div class="sticky-left">11:45 - 12:30</div>
+            <div>Nghỉ trưa</div>
+            <div>Nghỉ trưa</div>
+            <div>Nghỉ trưa</div>
+            <div>Nghỉ trưa</div>
+            <div>Nghỉ trưa</div>
+            <div>Nghỉ trưa</div>
+          </div>
+
+          <div id="afternoonGrid" class="grid-row">
+            <div class="time-col sticky-left"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="app-footer no-print">
+      <span>Chạm vào bất kỳ lớp học nào để ghi chú và chụp ảnh vở ghi theo từng tuần.</span>
+      <span>Dữ liệu luôn lưu cục bộ trước (offline-first) và tự đồng bộ khi có mạng.</span>
+    </footer>
+  </div>
+
+  <!-- ================================= -->
+  <!-- MODAL: GHI CHÚ BUỔI HỌC           -->
+  <!-- ================================= -->
+  <div id="noteModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel editor">
+      <div class="sheet-handle"><span></span></div>
+      <div class="modal-header">
+        <div style="min-width:0;">
+          <h2 id="noteModalTitle">Ghi chú buổi học</h2>
+          <div id="noteModalMeta" class="modal-header-meta"></div>
+        </div>
+        <button type="button" id="btnCloseNoteModal" class="modal-close" aria-label="Đóng">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="editor-week-bar">
+        <button type="button" id="btnPrevWeek" class="week-nav-btn" aria-label="Tuần trước">‹</button>
+        <div id="editorWeekStrip" class="editor-week-strip no-scrollbar"></div>
+        <span id="editorWeekMeta" class="editor-week-meta"></span>
+        <button type="button" id="btnNextWeek" class="week-nav-btn" aria-label="Tuần sau">›</button>
+      </div>
+
+      <!-- Banner when remote update arrives while editing -->
+      <div id="remoteUpdateBanner" class="banner-inline banner-info">
+        <span>Có bản cập nhật mới cho buổi học này từ thiết bị khác.</span>
+        <button type="button" id="btnLoadRemoteUpdate" class="btn btn-blue" style="min-height:30px; padding:3px 10px; font-size:12px;">Tải bản mới</button>
+      </div>
+
+      <!-- Unsaved confirmation banner -->
+      <div id="unsavedBanner" class="banner-inline banner-warn">
+        <span id="unsavedBannerText">Bạn có thay đổi chưa lưu.</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btnDiscardSwitch" class="btn" style="min-height:30px; padding:3px 10px; font-size:12px;">Bỏ thay đổi</button>
+          <button type="button" id="btnSaveAndSwitch" class="btn btn-primary" style="min-height:30px; padding:3px 10px; font-size:12px;">Lưu & tiếp tục</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="editor-grid">
+          <div class="editor-col">
+            <div class="field">
+              <div class="field-header">
+                <label class="field-label" for="inputSessionTitle">Buổi:</label>
+                <button type="button" id="btnSuggestSession" class="suggest-btn">Gợi ý: Buổi 1</button>
+              </div>
+              <input id="inputSessionTitle" type="text" class="field-input" placeholder="VD: Buổi 1, Buổi 2..." />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="inputChapter">Chương:</label>
+              <input id="inputChapter" type="text" class="field-input" placeholder="VD: Chương 2 - Cây nhị phân" />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="inputContent">Nội dung:</label>
+              <textarea id="inputContent" class="field-textarea" placeholder="Ghi nhanh nội dung bài giảng, công thức, ví dụ..."></textarea>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="inputAttention">Chú ý:</label>
+              <textarea id="inputAttention" class="field-textarea field-attention" style="min-height:82px;" placeholder="Bài tập về nhà, hạn nộp, phần cần nhớ..."></textarea>
+            </div>
+          </div>
+
+          <div class="editor-col">
+            <div class="field">
+              <label class="field-label">Ảnh vở ghi:</label>
+              <div id="photoDropzone" class="photo-box">
+                <div class="photo-actions">
+                  <button type="button" id="btnCamera" class="btn btn-blue">
+                    <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    Chụp ảnh
+                  </button>
+                  <button type="button" id="btnGallery" class="btn">
+                    <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 15l-5-5L5 21"/></svg>
+                    Chọn ảnh
+                  </button>
+                </div>
+
+                <input id="inputCamera" type="file" accept="image/*" capture="environment" class="hidden" />
+                <input id="inputGallery" type="file" accept="image/*" multiple class="hidden" />
+
+                <p class="photo-hint">Kéo thả ảnh vào đây hoặc nhấn <strong>Ctrl+V</strong> để dán ảnh</p>
+
+                <div id="photoProcessing" class="photo-processing">
+                  <span class="spinner"></span>
+                  Đang nén ảnh an toàn cho đồng bộ...
+                </div>
+
+                <div id="photoGrid" class="photo-grid"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnDeleteNote" class="btn btn-danger-outline hidden">Xóa ghi chú</button>
+          <span id="deleteConfirmGroup" class="hidden" style="display:none; align-items:center; gap:6px;">
+            <button type="button" id="btnConfirmDelete" class="btn btn-danger">Xác nhận xóa?</button>
+            <button type="button" id="btnCancelDelete" class="btn">Hủy</button>
+          </span>
+          <span id="saveStatus" class="save-status"></span>
+        </div>
+        <div class="modal-footer-right">
+          <button type="button" id="btnCloseNoteFooter" class="btn">Đóng</button>
+          <button type="button" id="btnSaveNote" class="btn btn-primary">Lưu ghi chú</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================= -->
+  <!-- MODAL: ĐỒNG BỘ ĐÁM MÂY            -->
+  <!-- ================================= -->
+  <div id="syncModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel sync">
+      <div class="sheet-handle"><span></span></div>
+      <div class="modal-header">
+        <div>
+          <h2>Đồng bộ ghi chú</h2>
+          <div class="modal-header-meta">Tự động đồng bộ giữa điện thoại & máy tính</div>
+        </div>
+        <button type="button" id="btnCloseSync" class="modal-close" aria-label="Đóng">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Status Summary -->
+        <div class="sync-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div>
+              <div style="font-size:12px; color:var(--text-subtle);">Trạng thái</div>
+              <div id="syncModalStatusText" style="font-size:14.5px; font-weight:700; color:var(--navy);">Chỉ lưu trên máy</div>
+              <div id="syncLastTimeText" style="font-size:11.5px; color:var(--text-subtle); margin-top:2px;">Chưa đồng bộ lần nào</div>
+            </div>
+            <button type="button" id="btnSyncNow" class="btn btn-blue">Đồng bộ ngay</button>
+          </div>
+          <div class="sync-stats">
+            <div class="sync-stat"><strong id="statNotes">0</strong><span>Ghi chú cục bộ</span></div>
+            <div class="sync-stat"><strong id="statPhotos">0</strong><span>Ảnh cục bộ</span></div>
+            <div class="sync-stat"><strong id="statPending">0</strong><span>Chờ đẩy lên</span></div>
+          </div>
+        </div>
+
+        <!-- Auth Section -->
+        <div id="authSection" class="sync-card" style="background:#ffffff;">
+          <div id="authLoggedOut">
+            <div style="font-weight:700; font-size:13.5px; color:var(--navy); margin-bottom:8px;">Đăng nhập để đồng bộ cùng 1 tài khoản</div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <input id="authEmail" type="email" class="field-input" placeholder="Email của bạn" autocomplete="email" />
+              <input id="authPassword" type="password" class="field-input" placeholder="Mật khẩu (tối thiểu 6 ký tự)" autocomplete="current-password" />
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button type="button" id="btnEmailLogin" class="btn btn-primary">Đăng nhập</button>
+                <button type="button" id="btnEmailSignup" class="btn">Tạo tài khoản</button>
+              </div>
+              <button type="button" id="btnGoogleLogin" class="btn" style="width:100%;">
+                Đăng nhập bằng Google
+              </button>
+            </div>
+          </div>
+
+          <div id="authLoggedIn" class="hidden">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <div style="min-width:0;">
+                <div style="font-size:11.5px; color:var(--text-subtle);">Đang đăng nhập</div>
+                <div id="authUserEmail" style="font-weight:700; font-size:13.5px; color:var(--navy); word-break:break-all;"></div>
+              </div>
+              <button type="button" id="btnLogout" class="btn btn-danger-outline">Đăng xuất</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wi-Fi only toggle -->
+        <div class="toggle-row" style="margin-bottom:12px;">
+          <div>
+            <div style="font-size:13px; font-weight:700; color:var(--navy);">Chỉ tự đồng bộ ảnh khi có Wi-Fi</div>
+            <div style="font-size:11.5px; color:var(--text-subtle);">Text đồng bộ ngay khi có mạng. Lưu ý: Safari/iOS và một số trình duyệt máy tính không cung cấp loại kết nối nên sẽ tự đồng bộ khi có mạng bất kỳ.</div>
+          </div>
+          <label class="switch" aria-label="Chỉ tự đồng bộ ảnh khi có Wi-Fi">
+            <input id="toggleWifiOnly" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <!-- Custom Firebase Config for self-hosting -->
+        <details class="sync-details">
+          <summary>Cấu hình Firebase riêng (Vercel / GitHub Pages)</summary>
+          <div style="margin-top:8px; font-size:12px; color:var(--text-muted); line-height:1.5;">
+            <ol style="margin:0 0 8px 18px; padding:0;">
+              <li>Tạo project Firebase, bật <strong>Authentication (Email/Password)</strong> và <strong>Cloud Firestore</strong>.</li>
+              <li>Đặt rule Firestore chỉ cho phép chủ tài khoản: <code>allow read, write: if request.auth != null && request.auth.uid == userId;</code></li>
+              <li>Dán đối tượng JSON <code>firebaseConfig</code> vào ô bên dưới rồi nhấn Lưu & Kết nối lại.</li>
+            </ol>
+            <textarea id="inputCustomFirebaseConfig" class="field-textarea" style="min-height:92px; font-family:monospace; font-size:12px;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button type="button" id="btnSaveFirebaseConfig" class="btn btn-primary">Lưu & Kết nối lại</button>
+              <button type="button" id="btnClearFirebaseConfig" class="btn btn-danger-outline">Xóa cấu hình</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Manual Backup -->
+        <div class="sync-card" style="background:#ffffff; margin-bottom:0;">
+          <div style="font-weight:700; font-size:13px; color:var(--navy); margin-bottom:8px;">Sao lưu thủ công (.json)</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" id="btnExportJsonSync" class="btn">Xuất file .json</button>
+            <button type="button" id="btnImportJsonSync" class="btn">Nhập file .json</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span id="syncConfigSource" class="save-status">Nguồn: Cục bộ</span>
+        <button type="button" id="btnCloseSyncFooter" class="btn btn-primary">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================= -->
+  <!-- MODAL: SỔ GHI CHÚ                 -->
+  <!-- ================================= -->
+  <div id="notebookModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel notebook">
+      <div class="sheet-handle"><span></span></div>
+      <div class="modal-header">
+        <div>
+          <h2>Sổ ghi chú</h2>
+          <div class="modal-header-meta">Tìm kiếm và quản lý toàn bộ ghi chú theo tuần</div>
+        </div>
+        <button type="button" id="btnCloseNotebook" class="modal-close" aria-label="Đóng">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="nb-toolbar">
+          <input id="nbSearch" type="search" class="field-input" style="flex:1;" placeholder="Tìm theo môn, buổi, chương, nội dung, chú ý, tuần..." />
+          <select id="nbCourseFilter" class="field-input" style="width:auto; min-width:190px;">
+            <option value="all">Tất cả môn</option>
+          </select>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <button type="button" id="btnExportJson" class="btn">Xuất sao lưu (.json)</button>
+          <button type="button" id="btnImportJson" class="btn">Nhập sao lưu (.json)</button>
+          <input id="inputImportJson" type="file" accept="application/json,.json" class="hidden" />
+        </div>
+
+        <div id="nbList" class="nb-list"></div>
+      </div>
+
+      <div class="modal-footer">
+        <span id="nbCountText" class="save-status">0 ghi chú</span>
+        <button type="button" id="btnCloseNotebookFooter" class="btn btn-primary">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================= -->
+  <!-- MODAL: THÔNG TIN CÁC LỚP          -->
+  <!-- ================================= -->
+  <div id="infoModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-panel lg">
+      <div class="sheet-handle"><span></span></div>
+      <div class="modal-header">
+        <div>
+          <h2>Thông tin các lớp</h2>
+          <div class="modal-header-meta">Danh sách các lớp học trong học kỳ</div>
+        </div>
+        <button type="button" id="btnCloseInfo" class="modal-close" aria-label="Đóng">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="table-wrap">
+          <table class="info-table">
+            <thead>
+              <tr>
+                <th>STT</th>
+                <th>Thứ</th>
+                <th>Thời gian</th>
+                <th>Tuần</th>
+                <th>Địa điểm</th>
+                <th>Mã lớp</th>
+                <th>Mã HP</th>
+                <th>Tên học phần</th>
+                <th>Loại hình</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="infoTableBody"></tbody>
+          </table>
+        </div>
+        <div id="infoCardsBody" class="info-cards"></div>
+
+        <div class="unreg-note">
+          <strong>Lớp chưa đăng ký (không hiển thị trên lưới):</strong>
+          STT 16 • <strong>774630</strong> • <strong>IT3080</strong> • Mạng máy tính • TN (Offline) • T5 (C) 15:00 - 17:30 • B1-405 • Tuần 31,34,36,38,40 • Trạng thái: <strong>Hết chỗ</strong>.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="save-status"></span>
+        <button type="button" id="btnCloseInfoFooter" class="btn btn-primary">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN LIGHTBOX -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-top">
+      <div id="lbTitle" class="lightbox-title">Ảnh vở ghi</div>
+      <div class="lightbox-controls">
+        <button type="button" id="lbZoomOut" class="lb-btn">-</button>
+        <button type="button" id="lbZoomReset" class="lb-btn">100%</button>
+        <button type="button" id="lbZoomIn" class="lb-btn">+</button>
+        <button type="button" id="lbRotate" class="lb-btn">↻ Xoay</button>
+        <button type="button" id="lbDownload" class="lb-btn">Tải về</button>
+        <button type="button" id="lbDelete" class="lb-btn danger">Xóa</button>
+        <button type="button" id="lbClose" class="lb-btn">Đóng</button>
+      </div>
+    </div>
+    <div class="lightbox-stage">
+      <img id="lbImage" src="" alt="Ảnh vở ghi phóng to" />
+    </div>
+    <button type="button" id="lbPrev" class="lb-nav prev" aria-label="Ảnh trước">‹</button>
+    <button type="button" id="lbNext" class="lb-nav next" aria-label="Ảnh sau">›</button>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
