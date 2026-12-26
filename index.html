@@ -51,10 +51,6 @@
           Thông tin các lớp
         </button>
 
-        <button type="button" class="btn btn-print-desktop" onclick="window.print()">
-          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
-          In / Lưu PDF
-        </button>
       </div>
     </header>
 
@@ -65,6 +61,8 @@
         Tuần:
       </span>
       <div id="weekPills" class="week-pills no-scrollbar"></div>
+      <button type="button" id="btnToday" class="btn-today">Hôm nay</button>
+      <span id="weekDateRange" class="week-date-range"></span>
     </section>
 
     <!-- Legend -->
@@ -94,12 +92,12 @@
         <div class="grid-inner">
           <div class="grid-row grid-header">
             <div class="sticky-left">Tiết / Giờ</div>
-            <div>Thứ 2</div>
-            <div>Thứ 3</div>
-            <div>Thứ 4</div>
-            <div>Thứ 5</div>
-            <div>Thứ 6</div>
-            <div>Thứ 7</div>
+            <div data-day="T2"><span>Thứ 2</span><small></small></div>
+            <div data-day="T3"><span>Thứ 3</span><small></small></div>
+            <div data-day="T4"><span>Thứ 4</span><small></small></div>
+            <div data-day="T5"><span>Thứ 5</span><small></small></div>
+            <div data-day="T6"><span>Thứ 6</span><small></small></div>
+            <div data-day="T7"><span>Thứ 7</span><small></small></div>
           </div>
 
           <div id="morningGrid" class="grid-row">
@@ -429,10 +427,6 @@
         </div>
         <div id="infoCardsBody" class="info-cards"></div>
 
-        <div class="unreg-note">
-          <strong>Lớp chưa đăng ký (không hiển thị trên lưới):</strong>
-          STT 16 • <strong>774630</strong> • <strong>IT3080</strong> • Mạng máy tính • TN (Offline) • T5 (C) 15:00 - 17:30 • B1-405 • Tuần 31,34,36,38,40 • Trạng thái: <strong>Hết chỗ</strong>.
-        </div>
       </div>
 
       <div class="modal-footer">

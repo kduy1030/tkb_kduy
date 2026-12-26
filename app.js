@@ -11,12 +11,12 @@ const MORNING_PERIODS = [
 ];
 
 const AFTERNOON_PERIODS = [
-  { label: 'Tiết 7 (C1)',  time: '12:30 - 13:15' },
-  { label: 'Tiết 8 (C2)',  time: '13:15 - 14:00' },
-  { label: 'Tiết 9 (C3)',  time: '14:10 - 14:55' },
-  { label: 'Tiết 10 (C4)', time: '15:05 - 15:50' },
-  { label: 'Tiết 11 (C5)', time: '16:00 - 16:45' },
-  { label: 'Tiết 12 (C6)', time: '16:45 - 17:30' }
+  { label: 'Tiết 1', time: '12:30 - 13:15' },
+  { label: 'Tiết 2', time: '13:15 - 14:00' },
+  { label: 'Tiết 3', time: '14:10 - 14:55' },
+  { label: 'Tiết 4', time: '15:05 - 15:50' },
+  { label: 'Tiết 5', time: '16:00 - 16:45' },
+  { label: 'Tiết 6', time: '16:45 - 17:30' }
 ];
 
 const SESSION_BOUNDS = {
@@ -25,8 +25,60 @@ const SESSION_BOUNDS = {
 };
 
 const ALL_WEEKS = [22, 25, 26, 27, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 40];
+const SELECTABLE_WEEKS = Array.from({ length: 19 }, (_, i) => i + 22);
 const DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const DAY_NAMES = { T2: 'Thứ 2', T3: 'Thứ 3', T4: 'Thứ 4', T5: 'Thứ 5', T6: 'Thứ 6', T7: 'Thứ 7' };
+const WEEK_START_ANCHOR = { week: 22, date: '2027-01-25' };
+const DATE_FORMATTER_VN = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
+
+function getTodayVN() {
+  const dateParts = Object.fromEntries(DATE_FORMATTER_VN.formatToParts(new Date())
+    .filter(part => part.type !== 'literal')
+    .map(part => [part.type, Number(part.value)]));
+  const weekday = new Date(Date.UTC(dateParts.year, dateParts.month - 1, dateParts.day)).getUTCDay();
+  return {
+    y: dateParts.year,
+    m: dateParts.month,
+    d: dateParts.day,
+    dayOfWeek: weekday === 0 ? 8 : weekday + 1
+  };
+}
+
+function getDateForWeekDay(week, day) {
+  const [year, month, date] = WEEK_START_ANCHOR.date.split('-').map(Number);
+  const timestamp = Date.UTC(year, month - 1, date) + ((week - WEEK_START_ANCHOR.week) * 7 + day - 2) * 86400000;
+  const target = new Date(timestamp);
+  const dd = String(target.getUTCDate()).padStart(2, '0');
+  const mm = String(target.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = target.getUTCFullYear();
+  return { short: `${dd}/${mm}`, full: `${dd}/${mm}/${yyyy}` };
+}
+
+function getWeekFromDate(dateObj) {
+  const [year, month, date] = WEEK_START_ANCHOR.date.split('-').map(Number);
+  const anchor = Date.UTC(year, month - 1, date);
+  const dateTimestamp = Date.UTC(dateObj.getUTCFullYear(), dateObj.getUTCMonth(), dateObj.getUTCDate());
+  return WEEK_START_ANCHOR.week + Math.floor((dateTimestamp - anchor) / (7 * 86400000));
+}
+
+let todayVN;
+let todayWeek;
+let todayDayKey;
+let initialWeek;
+
+function updateTodayContext() {
+  todayVN = getTodayVN();
+  todayWeek = getWeekFromDate(new Date(Date.UTC(todayVN.y, todayVN.m - 1, todayVN.d)));
+  todayDayKey = todayVN.dayOfWeek === 8 ? 'all' : `T${todayVN.dayOfWeek}`;
+  initialWeek = Math.max(22, Math.min(40, todayWeek));
+}
+
+updateTodayContext();
 
 function toMin(hhmm) {
   const [h, m] = hhmm.split(':').map(Number);
@@ -481,8 +533,8 @@ document.addEventListener('visibilitychange', () => {
 // =====================================================
 const state = {
   view: window.innerWidth < 768 ? 'list' : 'grid',
-  week: 'all',
-  day: 'all',
+  week: initialWeek,
+  day: todayDayKey,
   editorSession: null,
   editorWeek: null,
   editorPhotoIds: [],
@@ -563,7 +615,7 @@ function getSessionNoteStats(sessionId) {
 function renderWeekPills() {
   const wrap = document.getElementById('weekPills');
   wrap.innerHTML = '';
-  ['all', ...ALL_WEEKS].forEach(w => {
+  ['all', ...SELECTABLE_WEEKS].forEach(w => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `week-pill ${state.week === w ? 'active' : ''}`;
@@ -579,6 +631,32 @@ function getFilteredSessions() {
   return state.week === 'all' ? SESSIONS : SESSIONS.filter(s => s.weeks.includes(state.week));
 }
 
+function renderWeekDates() {
+  const dateRange = document.getElementById('weekDateRange');
+  const todayButton = document.getElementById('btnToday');
+  const formattedToday = getDateForWeekDay(todayWeek, todayVN.dayOfWeek);
+  todayButton.title = todayWeek < 22 || todayWeek > 40
+    ? `Hôm nay: ${formattedToday.full} (ngoài tuần 22–40)`
+    : `Hôm nay: ${formattedToday.full}`;
+  dateRange.textContent = state.week === 'all'
+    ? ''
+    : `${getDateForWeekDay(state.week, 2).short} – ${getDateForWeekDay(state.week, 8).full}`;
+  dateRange.title = state.week === 'all' ? '' : `Tuần ${state.week}`;
+  document.querySelectorAll('.grid-header [data-day]').forEach(header => {
+    const day = DAYS.indexOf(header.dataset.day) + 2;
+    const dateLabel = header.querySelector('small');
+    dateLabel.textContent = state.week === 'all' ? '' : getDateForWeekDay(state.week, day).short;
+    header.classList.toggle('today', state.week === todayWeek && header.dataset.day === todayDayKey);
+  });
+}
+
+document.getElementById('btnToday').addEventListener('click', () => {
+  updateTodayContext();
+  state.week = initialWeek;
+  state.day = todayDayKey;
+  renderAll();
+});
+
 function renderDayTabs(filtered) {
   const wrap = document.getElementById('dayTabs');
   wrap.innerHTML = '';
@@ -588,8 +666,14 @@ function renderDayTabs(filtered) {
   tabs.forEach(t => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `day-tab ${state.day === t.key ? 'active' : ''}`;
-    btn.innerHTML = `<span>${t.label}</span>${t.count > 0 ? `<span class="day-tab-count">${t.count}</span>` : '<span class="day-tab-dot"></span>'}`;
+    const dayIndex = DAYS.indexOf(t.key);
+    const dateLabel = state.week !== 'all' && dayIndex >= 0
+      ? ` · ${getDateForWeekDay(state.week, dayIndex + 2).short}`
+      : '';
+    const isToday = state.week === todayWeek
+      && (t.key === todayDayKey || (todayDayKey === 'all' && t.key === 'all'));
+    btn.className = `day-tab ${state.day === t.key ? 'active' : ''} ${isToday ? 'today' : ''}`;
+    btn.innerHTML = `<span>${t.label}${dateLabel}</span>${t.count > 0 ? `<span class="day-tab-count">${t.count}</span>` : '<span class="day-tab-dot"></span>'}`;
     btn.addEventListener('click', () => {
       state.day = t.key;
       renderDayTabs(filtered);
@@ -611,8 +695,11 @@ function renderListView(filtered) {
     any = true;
 
     const group = document.createElement('div');
-    group.className = 'list-group';
-    group.innerHTML = `<div class="list-group-header"><h2 class="list-group-title">${DAY_NAMES[day]}</h2><span class="list-group-count">${items.length} lớp</span></div>`;
+    const isToday = state.week === todayWeek && day === todayDayKey;
+    group.className = `list-group ${isToday ? 'today' : ''}`;
+    const dayIndex = DAYS.indexOf(day);
+    const dateLabel = state.week === 'all' ? '' : `<span class="list-group-date">${getDateForWeekDay(state.week, dayIndex + 2).short}</span>`;
+    group.innerHTML = `<div class="list-group-header"><h2 class="list-group-title">${DAY_NAMES[day]}${dateLabel}</h2><span class="list-group-count">${items.length} lớp</span></div>`;
     const cards = document.createElement('div');
     cards.className = 'list-cards';
 
@@ -700,7 +787,8 @@ function renderGrid(gridId, shiftKey, periods, filtered) {
 
   DAYS.forEach(day => {
     const col = document.createElement('div');
-    col.className = 'day-col';
+    const isToday = state.week === todayWeek && day === todayDayKey;
+    col.className = `day-col ${isToday ? 'today' : ''}`;
     for (let i = 0; i < 6; i++) {
       const line = document.createElement('div');
       line.className = 'day-line';
@@ -760,12 +848,14 @@ function renderGrid(gridId, shiftKey, periods, filtered) {
 }
 
 function renderAll() {
+  updateTodayContext();
   const badge = document.getElementById('totalNotesBadge');
   const total = activeNotes().length;
   badge.textContent = String(total);
   badge.classList.toggle('hidden', total === 0);
 
   renderWeekPills();
+  renderWeekDates();
   const filtered = getFilteredSessions();
   renderDayTabs(filtered);
   renderListView(filtered);
