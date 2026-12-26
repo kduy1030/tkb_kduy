@@ -1101,7 +1101,9 @@ details.sync-details summary {
 .lightbox {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 9999;
+  pointer-events: auto;
+  padding-top: max(12px, env(safe-area-inset-top));
   background: rgba(2, 6, 23, 0.94);
   display: none;
   flex-direction: column;
@@ -1118,7 +1120,15 @@ details.sync-details summary {
   flex-wrap: wrap;
 }
 .lightbox-title { font-size: 13px; font-weight: 600; }
-.lightbox-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lightbox-toolbar, .lightbox-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  touch-action: manipulation;
+  position: relative;
+  z-index: 10000;
+}
 .lb-btn {
   min-width: 36px;
   min-height: 36px;
@@ -1136,6 +1146,12 @@ details.sync-details summary {
 }
 .lb-btn:hover { background: rgba(255,255,255,0.2); }
 .lb-btn.danger:hover { background: var(--danger); border-color: var(--danger); }
+@media (max-width: 600px) {
+  .lightbox-top { align-items: flex-start; flex-direction: column; }
+  .lightbox-controls { width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .lightbox-controls .lb-btn { flex: 0 0 auto; }
+  #lbClose { order: -1; }
+}
 .lightbox-stage {
   flex: 1;
   overflow: auto;

@@ -1144,13 +1144,20 @@ function renderEditorPhotos() {
       </div>
       <button type="button" class="photo-del-btn" aria-label="Xóa ảnh">×</button>
     `;
-    card.querySelector('img').addEventListener('click', () => openLightbox(idx));
+    card.querySelector('img').addEventListener('click', () => openLightbox(pid));
     card.querySelector('.photo-del-btn').addEventListener('click', async (e) => {
       e.stopPropagation();
-      await idbPut(STORE_PHOTOS, { ...p, deleted: true, dataUrl: '', updatedAt: Date.now(), syncState: 'pending' });
-      state.editorPhotoIds.splice(idx, 1);
+      const currentIndex = state.editorPhotoIds.indexOf(pid);
+      if (currentIndex < 0) return;
+      state.editorPhotoIds.splice(currentIndex, 1);
       renderEditorPhotos();
       markDirty();
+      try {
+        await idbPut(STORE_PHOTOS, { ...p, deleted: true, dataUrl: '', updatedAt: Date.now(), syncState: 'pending' });
+        syncPendingUp();
+      } catch (err) {
+        console.warn('Lưu trạng thái xóa ảnh thất bại:', err);
+      }
     });
     photoGrid.appendChild(card);
   });
@@ -1162,15 +1169,23 @@ function renderEditorPhotos() {
 const lightbox = document.getElementById('lightbox');
 const lbImage = document.getElementById('lbImage');
 const lbTitle = document.getElementById('lbTitle');
+const lbStage = lightbox.querySelector('.lightbox-stage');
 
-function openLightbox(idx) {
-  if (!state.editorPhotoIds.length) return;
+function openLightbox(pid) {
+  const idx = state.editorPhotoIds.indexOf(pid);
+  if (idx < 0) return;
   state.lightboxIndex = idx;
   state.lbZoom = 1;
   updateLightbox();
+  lightbox.style.pointerEvents = 'auto';
+  document.body.style.overflow = 'hidden';
   lightbox.classList.add('open');
 }
-function closeLightbox() { lightbox.classList.remove('open'); }
+function closeLightbox() {
+  lightbox.classList.remove('open');
+  lightbox.style.pointerEvents = 'none';
+  document.body.style.overflow = '';
+}
 function updateLightbox() {
   const ids = state.editorPhotoIds;
   if (!ids.length) { closeLightbox(); return; }
@@ -1182,6 +1197,10 @@ function updateLightbox() {
   lbImage.style.transform = `scale(${state.lbZoom})`;
   lbTitle.textContent = `Ảnh ${state.lightboxIndex + 1}/${ids.length} • ${formatTime(p.createdAt)}`;
 }
+
+lightbox.addEventListener('click', (e) => {
+  if (e.target === lightbox || e.target === lbStage) closeLightbox();
+});
 
 document.getElementById('lbZoomIn').addEventListener('click', () => { state.lbZoom = Math.min(3, +(state.lbZoom + 0.25).toFixed(2)); lbImage.style.transform = `scale(${state.lbZoom})`; });
 document.getElementById('lbZoomOut').addEventListener('click', () => { state.lbZoom = Math.max(0.5, +(state.lbZoom - 0.25).toFixed(2)); lbImage.style.transform = `scale(${state.lbZoom})`; });
@@ -1200,11 +1219,17 @@ document.getElementById('lbRotate').addEventListener('click', () => {
     ctx.rotate(Math.PI / 2);
     ctx.drawImage(img, -img.width / 2, -img.height / 2);
     const newUrl = canvas.toDataURL('image/jpeg', 0.72);
-    await idbPut(STORE_PHOTOS, { ...p, dataUrl: newUrl, updatedAt: Date.now(), syncState: 'pending' });
-    lbImage.src = newUrl;
-    renderEditorPhotos();
-    markDirty();
-    showToast('Đã xoay ảnh 90°');
+    try {
+      const savePromise = idbPut(STORE_PHOTOS, { ...p, dataUrl: newUrl, updatedAt: Date.now(), syncState: 'pending' });
+      lbImage.src = newUrl;
+      renderEditorPhotos();
+      markDirty();
+      showToast('Đã xoay ảnh 90°');
+      await savePromise;
+      syncPendingUp();
+    } catch (err) {
+      console.warn('Lưu ảnh đã xoay thất bại:', err);
+    }
   };
   img.src = p.dataUrl;
 });
@@ -1218,12 +1243,22 @@ document.getElementById('lbDownload').addEventListener('click', () => {
 });
 document.getElementById('lbDelete').addEventListener('click', async () => {
   const pid = state.editorPhotoIds[state.lightboxIndex];
+  const currentIndex = state.editorPhotoIds.indexOf(pid);
   const p = photosMap.get(pid);
-  if (p) await idbPut(STORE_PHOTOS, { ...p, deleted: true, dataUrl: '', updatedAt: Date.now(), syncState: 'pending' });
-  state.editorPhotoIds.splice(state.lightboxIndex, 1);
+  if (currentIndex < 0) return;
+  state.editorPhotoIds.splice(currentIndex, 1);
+  state.lightboxIndex = currentIndex;
   renderEditorPhotos();
   markDirty();
   updateLightbox();
+  if (p) {
+    try {
+      await idbPut(STORE_PHOTOS, { ...p, deleted: true, dataUrl: '', updatedAt: Date.now(), syncState: 'pending' });
+      syncPendingUp();
+    } catch (err) {
+      console.warn('Lưu trạng thái xóa ảnh thất bại:', err);
+    }
+  }
 });
 document.getElementById('lbClose').addEventListener('click', closeLightbox);
 document.getElementById('lbPrev').addEventListener('click', () => { state.lightboxIndex--; state.lbZoom = 1; updateLightbox(); });
@@ -1508,3 +1543,10 @@ async function boot() {
 
 boot();
   
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.warn('Đăng ký Service Worker thất bại:', err);
+    });
+  });
+}

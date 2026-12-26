@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tkb-hust-v1';
+const CACHE_NAME = 'tkb-hust-v2';
 const APP_SHELL = [
   './',
   './index.html',
